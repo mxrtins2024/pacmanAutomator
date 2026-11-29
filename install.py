@@ -1,23 +1,30 @@
 import subprocess, time, os, shutil, sys
 from pathlib import Path
-from data import messages, icons
 
 source_dir = Path(__file__).resolve().parent
-install_dir = Path.home() / ".config" / "pacmanAutomator"
+sys.path.insert(0, str(source_dir / "data"))
+from data import messages, icons
+
+install_dir = Path.home() / ".config" / "PackageManagerAutomator"
 bin_path = Path("/usr/local/bin/syspacman")
-scripts = ["pacman.py", "data.py"]
+# Paths relative to the project root; the folder structure is preserved on install
+scripts = [
+    Path("data") / "data.py",
+    Path("data") / "pacmanData.py",
+    Path("package-manager") / "pacman.py",
+]
 executable = "syspacman"
 
 def install():
-    print("[↓] Pacman Automator installer [↓]")
+    print(f"{icons[0]} Package Manager Automator Installer {icons[0]}")
     time.sleep(0.3)
     if os.geteuid() == 0:
-        print(f"{icons[6]} Do not run this installer with sudo. Run it as a normal user (it asks for sudo only when needed).")
+        print(f"{icons[6]} Do not run this installer with sudo. Run it as a normal user.")
         sys.exit(1)
-    # Check if all required files are in the automator folder
-    missing = [f for f in scripts + [executable] if not (source_dir / f).exists()]
+    # Check if all required files are in the project folder
+    missing = [str(f) for f in scripts + [Path(executable)] if not (source_dir / f).exists()]
     if missing:
-        print(f"{icons[6]} Missing files next to the installer: {', '.join(missing)}")
+        print(f"{icons[6]} Missing files in the project folder: {', '.join(missing)}")
         sys.exit(1)
     if install_dir.exists():
         print(f"{icons[6]} The path '{install_dir}' already exists, remove or rename it before installing")
@@ -27,19 +34,17 @@ def install():
         sys.exit(1)
     # Installation
     try:
-        install_dir.mkdir(parents=True)
         for script in scripts:
-            shutil.move(str(source_dir / script), str(install_dir / script))
-        subprocess.run(["sudo", "mv", str(source_dir / executable), str(bin_path)], check=True)
+            destination = install_dir / script
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source_dir / script), str(destination))
+        subprocess.run(["sudo", "cp", "-r", str(source_dir / executable), str(bin_path)], check=True)
         subprocess.run(["sudo", "chmod", "+x", str(bin_path)], check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         print(f"{icons[6]} Installation failed: {e}")
         sys.exit(1)
-    time.sleep(2)
     print(f"{icons[1]} {messages[6]}")
-    time.sleep(1)
-    print(f"{icons[10]} {messages[5]} ~/.config/pacmanAutomator")
-    time.sleep(1)
+    print(f"{icons[10]} {messages[5]} ~/.config/PackageManagerAutomator")
     print(f"{icons[11]} {messages[7]} 'syspacman'")
 if __name__ == "__main__":
     install()
