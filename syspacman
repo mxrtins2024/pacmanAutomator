@@ -1,1 +1,1 @@
-python $HOME/.config/pacmanAutomator/pacman.py
+python $HOME/.config/PackageManagerAutomator/pacman.py
